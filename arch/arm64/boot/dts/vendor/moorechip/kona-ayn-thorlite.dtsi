@@ -1,0 +1,391 @@
+#include "kona-moorechip-common.dtsi"
+#include "kona-moorechip-common-audio-awinic.dtsi"
+
+#include "dsi-panel-ch13726a-sec-amoled-video.dtsi"
+
+&kona_qrd_batterydata {
+	#include "fg-gen4-batterydata-8119937-6000mah.dtsi"
+};
+
+&pm8150b_charger {
+	qcom,auto-recharge-soc = <95>;
+	qcom,thermal-mitigation = <6000000 5000000 4000000 3500000 3000000
+				2500000 2000000 1500000 1000000 500000>;
+};
+
+&pm8150b_fg {
+	qcom,fg-cutoff-voltage = <3300>;
+};
+
+&dsi_panel_pwr_supply_avdd {
+	qcom,panel-supply-entry@1 {
+		qcom,supply-min-voltage = <2800000>;
+		qcom,supply-max-voltage = <2800000>;
+		qcom,supply-disable-load = <10>;
+	};
+};
+
+&display_panel_avdd_default {
+	mux {
+		pins = "gpio114";
+	};
+
+	config {
+		pins = "gpio114";
+	};
+};
+
+&display_panel_avdd {
+	gpio = <&tlmm 114 0>;
+};
+
+&dsi_icna3520_chipone_dsc_cmd {
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
+	qcom,mdss-dsi-display-timings {
+		timing@0 {
+			qcom,mdss-dsi-panel-phy-timings = [00 15 05 05 14 1F 05
+				05 06 02 04 00 13 0A];
+			qcom,display-topology = <1 1 1>;
+			qcom,default-topology-index = <0>;
+		};
+
+		timing@1 {
+			qcom,mdss-dsi-panel-phy-timings = [00 15 05 05 14 1F 05
+				05 06 02 04 00 13 0A];
+			qcom,display-topology = <1 1 1>;
+			qcom,default-topology-index = <0>;
+		};
+	};
+};
+
+&sde_dsi {
+	qcom,dsi-default-panel = <&dsi_icna3520_chipone_dsc_cmd>;
+};
+
+&dsi_ch13726a_amoled_video {
+	qcom,dsi-select-sec-clocks = "mux_byte_clk1", "mux_pixel_clk1";
+	qcom,mdss-dsi-display-timings {
+		timing@0 {
+			qcom,mdss-dsi-panel-phy-timings = [00 1b 07 06 16 21 07
+				07 07 02 04 00 17 0c];
+			qcom,display-topology = <1 0 1>, <2 0 1>;
+			qcom,default-topology-index = <0>;
+		};
+	};
+};
+
+&sde_dsi1_active {
+	mux {
+		pins = "gpio136";
+	};
+
+	config {
+		pins = "gpio136";
+	};
+};
+
+&sde_dsi1_suspend {
+	mux {
+		pins = "gpio136";
+	};
+
+	config {
+		pins = "gpio136";
+	};
+};
+
+// display vdd
+&pm8150a_l7 {
+	regulator-max-microvolt = <2856000>;
+	qcom,init-mode = <RPMH_REGULATOR_MODE_HPM>;
+};
+
+&sde_dsi1 {
+	status = "okay";
+	qcom,dsi-default-panel = <&dsi_ch13726a_amoled_video>;
+	vddio-supply = <&display_sec_panel_vddio>;
+	vdd-supply = <&pm8150a_l7>;
+	vdd1v2-supply = <&pm8150a_l3>;
+};
+
+&mdss_mdp {
+	connectors = <&sde_dsi &sde_dsi1 &sde_dp &sde_rscc>;
+};
+
+&qupv3_se13_i2c {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	status = "ok";
+	qcom,i2c-touch-active = "focaltech,fts_ts";
+
+	focaltech@38 {
+		compatible = "focaltech,fts_ts";
+		reg = <0x38>;
+
+		interrupt-parent = <&tlmm>;
+		interrupts = <39 0x2008>;
+		focaltech,reset-gpio = <&tlmm 38 0x00>;
+		focaltech,irq-gpio = <&tlmm 39 0x2008>;
+		focaltech,display-coords = <0 0 1080 1920>;
+		focaltech,max-touch-number = <10>;
+		focaltech,touch-type = "primary";
+
+		vdd-supply = <&pm8150_l13>;
+		vcc_i2c-supply = <&pm8150a_l1>;
+
+		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_release";
+		pinctrl-0 = <&ts_active>;
+		pinctrl-1 = <&ts_int_suspend &ts_reset_suspend>;
+		pinctrl-2 = <&pmx_ts_release>;
+		panel = <&dsi_icna3520_chipone_dsc_cmd>;
+	};
+};
+
+&soc {
+	ts2_avdd_3v0: ts2-avdd-3v0-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "ts2_avdd_3v0";
+		regulator-min-microvolt = <3000000>;
+		regulator-max-microvolt = <3000000>;
+		regulator-enable-ramp-delay = <233>;
+		gpio = <&tlmm 95 0>;
+		enable-active-high;
+		regulator-boot-on;
+		pinctrl-names = "default";
+		pinctrl-0 = <&ts2_avdd_en_pin>;
+	};
+
+	ts2_vddio_1v8: ts2-vddio-1v8-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "ts2_vddio_1v8";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-enable-ramp-delay = <233>;
+		gpio = <&tlmm 96 0>;
+		enable-active-high;
+		regulator-boot-on;
+		pinctrl-names = "default";
+		pinctrl-0 = <&ts2_dvdd_en_pin>;
+	};
+};
+
+&tlmm {
+	ts2_avdd_en_pin: ts2_avdd_en_pin {
+		mux {
+			pins = "gpio95";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio95";
+			drive-strength = <8>;
+			bias-disable;
+			output-high;
+		};
+	};
+
+	ts2_dvdd_en_pin: ts2_dvdd_en_pin {
+		mux {
+			pins = "gpio96";
+			function = "gpio";
+		};
+
+		config {
+			pins = "gpio96";
+			drive-strength = <8>;
+			bias-disable;
+			output-high;
+		};
+	};
+
+	pmx_ts2_int_active {
+		ts2_int_active: ts2_int_active {
+			mux {
+				pins = "gpio15";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio15";
+				drive-strength = <8>;
+				bias-pull-up;
+			};
+		};
+	};
+
+	pmx_ts2_int_suspend {
+		ts2_int_suspend: ts2_int_suspend {
+			mux {
+				pins = "gpio15";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio15";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+		};
+	};
+
+	pmx_ts2_reset_active {
+		ts2_reset_active: ts2_reset_active {
+			mux {
+				pins = "gpio14";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio14";
+				drive-strength = <8>;
+				bias-pull-up;
+			};
+		};
+	};
+
+	pmx_ts2_reset_suspend {
+		ts2_reset_suspend: ts2_reset_suspend {
+			mux {
+				pins = "gpio14";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio14";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+		};
+	};
+};
+
+&qupv3_se0_i2c {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	status = "ok";
+	qcom,i2c-touch-active = "focaltech,fts_ts";
+
+	focaltech@38 {
+		compatible = "focaltech,fts_ts";
+		reg = <0x38>;
+
+		interrupt-parent = <&tlmm>;
+		interrupts = <15 0x2008>;
+		focaltech,reset-gpio = <&tlmm 14 0x00>;
+		focaltech,irq-gpio = <&tlmm 15 0x2008>;
+		focaltech,display-coords = <0 0 1080 1240>;
+		focaltech,max-touch-number = <10>;
+		focaltech,ic-type = <0x54220402>;
+		focaltech,touch-type = "secondary";
+
+		vdd-supply = <&ts2_avdd_3v0>;
+		vcc_i2c-supply = <&ts2_vddio_1v8>;
+
+		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";
+		pinctrl-0 = <&ts2_int_active &ts2_reset_active>;
+		pinctrl-1 = <&ts2_int_suspend &ts2_reset_suspend>;
+		panel = <&dsi_ch13726a_amoled_video>;
+	};
+};
+
+&joystick {
+	panel = <&dsi_icna3520_chipone_dsc_cmd>;
+	secondary-panel = <&dsi_ch13726a_amoled_video>;
+};
+
+&htr3212l {
+	panel = <&dsi_icna3520_chipone_dsc_cmd>;
+	secondary-panel = <&dsi_ch13726a_amoled_video>;
+};
+
+&htr3212r {
+	panel = <&dsi_icna3520_chipone_dsc_cmd>;
+	secondary-panel = <&dsi_ch13726a_amoled_video>;
+};
+
+&tlmm {
+	custom_key: custom_key {
+		custom_key_default: custom_key_default {
+			mux {
+				pins = "gpio92";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio92";
+				drive_strength = <2>;
+				bias-disable;
+			};
+		};
+	};
+
+	hall_switch: hall_switch {
+		hall_switch_default: hall_switch_default {
+			mux {
+				pins = "gpio123";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio123";
+				drive_strength = <2>;
+				bias-disable;
+			};
+		};
+	};
+};
+
+&soc {
+	gpio_keys {
+		pinctrl-0 = <&key_vol_up_default &custom_key_default &hall_switch_default>;
+
+		custom_key {
+			label = "custom_key";
+			gpios = <&tlmm 92 GPIO_ACTIVE_LOW>;
+			linux,input-type = <1>;
+			linux,code = <KEY_F24>;
+			gpio-key,wakeup;
+			debounce-interval = <15>;
+			linux,can-disable;
+		};
+
+		hall_switch {
+			label = "hall_switch";
+			gpios = <&tlmm 123 GPIO_ACTIVE_LOW>;
+			linux,input-type = <5>;
+			linux,code = <SW_LID>;
+			gpio-key,wakeup;
+			linux,can-disable;
+		};
+	};
+};
+
+&fan_reg {
+	gpio = <&tlmm 0 GPIO_ACTIVE_HIGH>;
+};
+
+&pwm_gpio_default {
+	pins = "gpio10";
+};
+
+&fan0 {
+	pwms = <&pm8150l_pwm 1 50000>;
+};
+
+// ???
+&pm8150a_l8 {
+	regulator-always-on;
+};
+
+&pm8150_l14 {
+	regulator-always-on;
+};
+
+&pm8150_l10 {
+	regulator-min-microvolt = <2960000>;
+	qcom,init-voltage = <2960000>;
+	qcom,init-mode = <RPMH_REGULATOR_MODE_HPM>;
+	regulator-always-on;
+};
